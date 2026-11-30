@@ -1,0 +1,5 @@
+fonts/
+node_modules/
+slide*.html
+out*/
+__pycache__/

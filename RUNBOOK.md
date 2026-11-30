@@ -1,8 +1,10 @@
 # Runbook: alfa.pmi Instagram carousels (v2 · 2026-12-01)
 
 Replaces the Nov-2026 runbook (claude.ai cloud runs). Design values here follow the
-**ALFA brand rules v1.2** in `kit/ALFA_Carousel_Content_Rules.md`, which override anything older
-(including sizes in `kit/template/` and `kit/examples/`).
+**ALFA brand rules v1.2** in `kit/ALFA_Carousel_Content_Rules.md`. The HTML master template
+`kit/template/ccm_post_template.py` and the renders in `kit/examples/` were upgraded to v1.2 on 2026-12-01
+(watermark bg v2, English x2.5 with fit-to-space, figures x2, left swipe arrow, footer 52, stamp 44).
+Fonts (B Titr, Myriad) are not in the repo (licensed); put them in `fonts/` next to the template locally.
 
 ## 1. How the pipeline works
 

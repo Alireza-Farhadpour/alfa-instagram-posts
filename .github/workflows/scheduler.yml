@@ -1,0 +1,46 @@
+name: alfa.pmi scheduler
+
+# Runs every 30 minutes in GitHub's cloud. Preview ~3.5 h before post time (Telegram),
+# publish at post time unless stopped. See scripts/scheduler.py.
+on:
+  schedule:
+    - cron: "5,35 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run_day:
+        description: "Test only: send the Telegram preview of posts/<YYYY-MM-DD> (never publishes)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alfa-scheduler
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Preview / publish today's post
+        run: python scripts/scheduler.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
+          DRY_RUN_DAY: ${{ github.event.inputs.dry_run_day }}
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name "alfa-scheduler[bot]"
+          git config user.email "alfa-scheduler@users.noreply.github.com"
+          git add posts/*/state.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "no state change"; exit 0; fi
+          git commit -m "scheduler: update post state"
+          git pull --rebase origin main && git push origin HEAD:main

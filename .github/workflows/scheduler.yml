@@ -11,6 +11,10 @@ on:
         description: "Test only: send the Telegram preview of posts/<YYYY-MM-DD> (never publishes)"
         required: false
         default: ""
+      dry_preview:
+        description: "Test only: also resend the preview"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,6 +39,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           COMPOSIO_API_KEY: ${{ secrets.COMPOSIO_API_KEY }}
           DRY_RUN_DAY: ${{ github.event.inputs.dry_run_day }}
+          DRY_PREVIEW: ${{ github.event.inputs.dry_preview }}
       - name: Save state
         if: always()
         run: |

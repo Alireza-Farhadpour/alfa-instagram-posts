@@ -183,14 +183,22 @@ def handle(tg, chat_id, day, now, dry):
     changed = False
     imgs, cap = slides(day), caption(day)
 
-    if not st.get("notified") and (dry or now >= due - NOTIFY_BEFORE):
+    if dry:  # manual test: report replies of the last 24 h, optionally resend preview; never publish
+        d = decision(tg, chat_id, int(time.time()) - 86400)
+        label = {"stop": "«توقف»", "go": "«انتشار/تأیید»"}.get(d, "هیچ تصمیمی")
+        print(f"{day}: DRY RUN, last decision in 24 h = {d}")
+        tg.send(chat_id, f"{RLM}آزمایش زمان‌بند: آخرین تصمیمی که در ۲۴ ساعت گذشته از شما دریافت شد: {label}\n"
+                         f"{RLM}این فقط آزمایش بود و چیزی منتشر نشد.")
+        if os.environ.get("DRY_PREVIEW") == "true":
+            notify(tg, chat_id, day, cfg, imgs, cap)
+            print(f"{day}: preview sent ({len(imgs)} slides)")
+        return False
+
+    if not st.get("notified") and now >= due - NOTIFY_BEFORE:
         notify(tg, chat_id, day, cfg, imgs, cap)
         st.update(notified=True, notified_at=int(time.time()))
         changed = True
         print(f"{day}: preview sent ({len(imgs)} slides)")
-    if dry:
-        print(f"{day}: DRY RUN, decision so far = {decision(tg, chat_id, st['notified_at'])}")
-        return False  # never publish or persist state in a dry run
 
     if now > due + PUBLISH_LATE:
         tg.send(chat_id, f"{RLM}پست {fa(day)} سر وقت اجرا نشد (تأخیر سرور GitHub) و منتشر نشد. "

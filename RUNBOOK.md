@@ -1,66 +1,81 @@
-# Runbook: nightly alfa.pmi Instagram carousel (approval mode)
+# Runbook: alfa.pmi Instagram carousels (v2 · 2026-12-01)
 
-This repo hosts the public slide images for the alfa.pmi Instagram page and the kit to build them.
-A scheduled run gets one topic (and optional points) and follows these steps. The user is an
-experienced project planning & control trainer (PMBOK 8, Primavera P6, MS Project, agile).
+Replaces the Nov-2026 runbook (claude.ai cloud runs). Design values here follow the
+**ALFA brand rules v1.2** in `kit/ALFA_Carousel_Content_Rules.md`, which override anything older
+(including sizes in `kit/template/` and `kit/examples/`).
 
-## 0. Setup
-1. Attach this repo with push access (add_repo owner=Alireza-Farhadpour repo=alfa-instagram-posts access=push), clone it.
-2. Work dir: `mkdir -p ~/post && cp -r kit/assets ~/post/assets && cp kit/template/ccm_post_template.py ~/post/build.py`
-3. `cd ~/post && npm init -y && npm i @fontsource/vazirmatn @fontsource/source-sans-3 lucide-static`
-4. Render with Playwright + `/usr/bin/google-chrome` (as in the template). Install playwright with pip if missing.
-5. If the claude.ai project "Project Management Agent" is available (Projects tool), use project_search on the
-   PMBOK 8 Guide and the user's course notes (files "2.x#PMBOK 8th Guide-…-Col.pdf") to anchor the content.
+## 1. How the pipeline works
 
-## 1. Content (Persian, for managers/planners/PMO staff)
-- 7–9 slides: cover → what/why → 3–4 core slides (one idea each, a chart/diagram as the hero) → practical example
-  or how-to → engagement slide (question with numbered options, "شماره‌اش را کامنت کنید", save/send, @alfa.pmi | www.alfapmi.com).
-- ≤ ~30 words per slide. English term in parentheses on first use. Accurate: never attribute to PMBOK 8 what it
-  does not say; for product facts (P6, MS Project) verify with a web search first. No invented statistics.
-- Paraphrase PMBOK; never copy passages.
+| Step | Where | When | What |
+|---|---|---|---|
+| Build | Alfa's PC (Claude + skill `alfa-instagram-carousel`) | Weekly, from the weekly plan | Slides (PNG, 1080×1080) + `caption.txt`, preview in chat, Alfa reviews |
+| Queue | This repo | After the weekly review window | Push `posts/<YYYY-MM-DD>/` (JPG + caption + `post.json`) |
+| Preview | GitHub Actions → Telegram bot `@alfapmi_post_bot` | 3 h 30 min before post time | Slides + caption + instructions |
+| Publish | GitHub Actions → Composio → Instagram | Post time (Tehran) | Carousel published unless stopped; permalink sent to Telegram |
+| Archive | Alfa's PC (Windows task, every 30 min + at logon) | First time the PC is on after publishing | Copies slides + caption + link to `POST\Content\NN#Topic Instagram Carousel` |
 
-## 2. Design (approved style; copy the structure of kit/template/ccm_post_template.py, see kit/examples/)
-- Cover rule (MANDATORY): Persian title box; the English box sits on the bottom line of the Persian box, shorter, centred.
-  Big orange-gold number or keyword, keyword in glowing cyan, chevrons on top, orange arc, a NEW topic illustration
-  drawn in SVG in the middle, small horizontal logo at the bottom, small PMBOK 8 stamp bottom-right (only if the topic
-  is PMBOK-based).
-- Cover connector words (MANDATORY, user rule 2026-11-10): a connector word between the two title keywords, such as «یا»
-  («ریسک یا مسئله؟»), is NEVER plain white inline text. Put it in a small gold circle badge (~92px, gradient #D9BC8C→#AE9471,
-  navy text ~46px, soft gold glow) centred between the keywords. Build the title line as a flex row
-  (`display:flex; align-items:center; gap:28px`) with the badge as its own `<span class="ya">`, so spacing is equal on both sides.
-- Palette: navy bg (assets/content_bg.png), gold #AE9471, cyan #00B0F0, orange #FF9A3C, red #FF3D5A, lavender #B4C7E7.
-- Sizes: titles 58px, body 36–39px, card titles 46px, English subtitles 44px. Fonts: Vazirmatn (Persian), Source Sans 3 (English).
-- Content slides: chip on top, title + accent line, hero chart panel, short def card, optional cyan answer chip, swipe bar.
-- Gotcha: no blur filter on perfectly vertical/horizontal SVG lines (they vanish).
-- QA: render, make a contact sheet, LOOK at every slide (overlaps, clipped text, RTL/LTR mix-ups, label collisions). Fix and re-render.
+The PC can be off between Queue and Archive. Workflow: `.github/workflows/scheduler.yml`
+(cron `5,35 * * * *`), code: `scripts/scheduler.py`, `scripts/alfa_api.py`.
 
-## 3. Caption
-Hook question on line 1 → short body naming the key points → "…؟ در کامنت بنویسید 💬" → "ذخیره کنید … 📌" →
-course/website line ("سایت: www.alfapmi.com") → exactly 5 hashtags (Instagram allows max 5): #مدیریت_پروژه,
-#برنامه_ریزی_و_کنترل_پروژه, one topic hashtag, one more relevant hashtag (e.g. #PMBOK8), #alfapmi. ≤ 2,200 characters.
+## 2. Post folder format
 
-## 4. Upload images
-Convert slides to JPEG (quality 90, 1080x1080). Commit to `posts/<YYYY-MM-DD>/01.jpg … NN.jpg` plus `caption.txt`, push to main.
-Public URL: `https://raw.githubusercontent.com/Alireza-Farhadpour/alfa-instagram-posts/main/posts/<date>/NN.jpg`
-(check each URL returns 200 image/jpeg).
+```
+posts/2026-12-05/
+  01.jpg … NN.jpg   2–10 slides, JPEG q90, 1080×1080, RGB
+  caption.txt       UTF-8, ≤ 2,200 chars, exactly 5 hashtags
+  post.json         {"time": "19:00", "mode": "auto", "topic": "ProjectGovernance"}
+  state.json        written by Actions only (notified / published / cancelled / missed / error)
+```
 
-## 5. Ask for approval (do NOT publish before the user approves)
-- Send the slides (SendUserFile) and the caption (SendUserMessage) and a PushNotification:
-  "پست امشب آماده است؛ برای انتشار ساعت ۱۹ تأیید کنید."
-- Messages to the user are in Persian, plain text, each paragraph starting with a Persian word and an RLM (U+200F).
-- If the user asks for changes: apply them, re-render, re-push, re-send.
-- When the user approves: if it is before 19:00 Tehran, schedule a wake-up in this session with send_later at
-  19:00 [Asia/Tehran] ("publish the approved post"); if it is already past 19:00, publish now.
-- If there is no approval, publish nothing.
+- `time`: Tehran time, default `19:00`.
+- `mode`: `auto` = publishes unless Alfa writes «توقف» in Telegram (silence = approval);
+  `approval` = publishes only if Alfa writes «تأیید». After «توقف», «انتشار» re-enables.
+- `topic`: short English name, used for the local archive folder.
+- Never edit `state.json` by hand unless re-running a cancelled/missed post on purpose (delete it).
 
-## 5b. AUTO-PUBLISH mode (only when the task prompt says "AUTO-PUBLISH")
-Skip the approval request. Still run the full QA in step 2. Send the slides and caption to the user for information
-(SendUserFile + SendUserMessage + PushNotification: "پست امشب آماده است و ساعت ۱۹ خودکار منتشر می‌شود؛ اگر نمی‌خواهید منتشر شود، تا قبل از ۱۹ بنویسید «توقف»").
-Then schedule a wake-up in this session with send_later at 19:00 [Asia/Tehran] ("publish the post now unless the user said stop")
-— or publish immediately if it is already past 19:00. If the user wrote «توقف»/stop or asked for changes before 19:00, do not
-publish until the changes are made / they say go. If QA finds a problem you cannot fix, do NOT auto-publish; tell the user.
+## 3. Safety rules in the scheduler
 
-## 6. Publish (Composio, Instagram account alias "alfa.pmi", ig_user_id 39892526913695793)
-1. INSTAGRAM_CREATE_CAROUSEL_CONTAINER with child_image_urls (ordered raw URLs, 2–10) and the caption.
-2. INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH with the returned creation_id (parent id, not child ids).
-3. INSTAGRAM_GET_IG_MEDIA for the permalink; send the link to the user. On failure, report the exact error; do not retry blindly more than once.
+- One post per folder is published at most once (`state.json`).
+- More than 90 min late (GitHub delay) → not published; Alfa is told in Telegram.
+- Any publishing error → nothing retried automatically; the error goes to Telegram.
+- Slides are checked first: every URL must return `image/jpeg`, 2–10 slides.
+- Logs are public: no secrets, chat id masked. Secrets: `COMPOSIO_API_KEY`,
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+- Manual test (never publishes): Actions → *alfa.pmi scheduler* → Run workflow →
+  `dry_run_day = YYYY-MM-DD` (reports the last Telegram decision; `dry_preview` resends the preview).
+
+## 4. Content rules (summary of brand rules v1.2 — full detail in `kit/ALFA_Carousel_Content_Rules.md`)
+
+- **Audience & language:** Persian-first, for managers/planners/PMO staff. Persian term first, English
+  in parentheses on first use. PMBOK process names stay English. Paraphrase PMBOK 8, never copy;
+  verify facts in the PMBOK 8 Guide; verify P6/MS Project facts with official docs. No invented
+  statistics, no PMI endorsement, no guarantees, no client names.
+- **Structure:** Style A Infographic (default), 8–10 slides: cover → what/why (PMBOK anchor) →
+  core slides (one idea each, chart as hero) → practical example (EPC, metro, telecom…) →
+  engagement slide (numbered options, «شماره‌اش را کامنت کنید», save/send,
+  `@alfa.pmi | www.alfapmi.com`). Style B Article only for text-heavy topics.
+- **Canvas:** 1080×1080, RTL, margins 60 px (title 50, cover box 64). Min text 26 px outside charts.
+- **Colours:** navy #1B1D3A, gold #AE9471 (gradient #8F7655→#D9BC8C), cyan #00B0F0,
+  orange #FF9A3C (gradient #FFC15E→#FF7A1A), red #FF3D5A, lavender #B4C7E7, blue #4C71B7→#5AA8FF,
+  green #2ECC71, yellow #FFC93C, stamp red #FF2A2A. Palette only.
+- **Background:** navy diagonal gradient #2D2E55 → #1C1C2E with a **clearly visible emblem
+  watermark ≈10%** (`content_bg_v2.png`) on every slide, cover included.
+- **Persian sizes:** slide title 58 gold · chip 26 · card title 46 / desc 36 · def text 37 ·
+  answer 36 · swipe 34 · cover title 66–74, number 132–142.
+- **English sizes (v1.2):** text ×2.5 then fit-to-space; figures ×2. Reference: cover EN keywords 150,
+  cover EN box 52, EN chip 38 (pill 58 tall), EN subtitle 58, card EN tag 46, formulas 44–50,
+  inline EN 44–48 (≤1.3× the Persian size), footer 52, chart labels 40–56 (secondary 36–44).
+- **Cover:** chevrons → white-bordered Persian title box → shorter EN box centred on its bottom edge →
+  orange arc → new topic illustration → small horizontal gold logo → red rotated «مرجع: PMBOK ویرایش ۸»
+  stamp fully inside the canvas. A connector word between keywords (e.g. «یا») sits in a ~92 px
+  gold circle badge, never as plain inline text.
+- **Content slide:** chip → gold title + cyan EN sub → orange 200×6 accent line → hero chart panel
+  → definition card → cyan answer chip → swipe bar (top 956, h 84) with a **left-pointing (←)**
+  navy arrow in the orange circle. No logo on content slides.
+- **Charts:** SVG, English labels, Latin digits; no blur on perfectly straight SVG lines.
+- **Caption (mandatory):** hook question + ⏳ → problem → PMBOK 8 anchor → «اولی/دومی/سومی…» →
+  slide pointers → engagement question + 💬 → save/share + 📌 → fixed promo lines (site
+  www.alfapmi.com) → **exactly 5 hashtags**: #مدیریت_پروژه #برنامه_ریزی_و_کنترل_پروژه
+  + one topic tag + #PMBOK8 #alfapmi. 120–200 words, max 3 emojis, no mixed English formulas.
+- **QA before queueing:** view every slide at full size and at 390 px (phone); nothing clipped,
+  RTL/LTR correct, watermark visible, left arrow, caption matches slides.

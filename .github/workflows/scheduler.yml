@@ -4,7 +4,7 @@ name: alfa.pmi scheduler
 # publish at post time unless stopped. See scripts/scheduler.py.
 on:
   schedule:
-    - cron: "5,35 * * * *"
+    - cron: "7,22,37,52 * * * *"   # every 15 min, off the busy :00/:30 marks
   workflow_dispatch:
     inputs:
       dry_run_day:
